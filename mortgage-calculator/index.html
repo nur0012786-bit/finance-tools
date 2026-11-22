@@ -74,6 +74,42 @@
     .mc-faq p{margin:10px 0 0}
     @media(max-width:950px){.mc-grid{grid-template-columns:1fr}.mc-result-top{grid-template-columns:1fr}.mc-grid{margin-bottom:45px}}
     @media(max-width:600px){.mc-fields,.mc-stat-grid,.mc-compare{grid-template-columns:1fr}.mc-field.full{grid-column:auto}.mc-primary strong{font-size:38px}.mc-section{padding:55px 0}.mc-section h2{font-size:31px}}
+    @media print{
+      @page{size:auto;margin:12mm}
+      html,body{background:#fff!important;color:#111!important;font-size:10pt}
+      .site-header,.mc-hero,.mc-ad,footer,.mc-section:not(#amortization){display:none!important}
+      main{display:block!important}
+      .mc-wrap{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
+      .mc-grid{display:grid!important;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)!important;gap:10px!important;align-items:start!important;margin:0!important}
+      .mc-card{box-shadow:none!important;border:1px solid #aeb8c4!important;border-radius:8px!important;padding:12px!important;break-inside:avoid}
+      .mc-card h2{font-size:15pt!important;margin:0 0 10px!important;color:#111!important}
+      .mc-fields{gap:8px!important}
+      .mc-field label{font-size:8pt!important;color:#222!important;margin-bottom:3px!important}
+      .mc-field input,.mc-field select{min-height:26px!important;height:26px!important;padding:3px 6px!important;font-size:9pt!important;color:#111!important;border:1px solid #aaa!important;background:#fff!important}
+      .mc-help{font-size:7pt!important;color:#444!important}
+      .mc-button,.mc-actions{display:none!important}
+      .mc-primary{background:#fff!important;color:#111!important;border:1px solid #777!important;padding:12px!important}
+      .mc-primary small,.mc-primary span{color:#333!important}
+      .mc-primary strong{font-size:25pt!important;color:#111!important;margin:6px 0!important}
+      .mc-stat-grid{gap:6px!important}
+      .mc-stat{padding:8px!important;background:#fff!important;border:1px solid #bbb!important;break-inside:avoid}
+      .mc-stat span{font-size:7pt!important;color:#333!important}
+      .mc-stat strong{font-size:11pt!important;color:#111!important}
+      .mc-breakdown{margin-top:8px!important;padding:10px!important;background:#fff!important;border-color:#bbb!important}
+      .mc-breakdown h3{font-size:10pt!important}
+      .mc-legend{font-size:8pt!important;gap:5px!important}
+      .mc-note,.mc-warning{font-size:8pt!important;padding:8px!important;color:#222!important;background:#fff!important;border:1px solid #aaa!important}
+      #amortization{display:block!important;break-before:page;page-break-before:always;padding:0!important;border:0!important}
+      #amortization .mc-wrap{padding:0!important}
+      #amortization h2{font-size:17pt!important;margin-bottom:8px!important}
+      #amortization .eyebrow,#amortization> .mc-wrap>p:not(.eyebrow){display:none!important}
+      #amortizationOutput.mc-empty{display:none!important}
+      .mc-table-wrap{overflow:visible!important;border:0!important}
+      .mc-table{font-size:8pt!important;break-inside:auto}
+      .mc-table thead{display:table-header-group}
+      .mc-table tr{break-inside:avoid;page-break-inside:avoid}
+      .mc-table th,.mc-table td{padding:5px 6px!important;white-space:normal!important;color:#111!important}
+    }
   </style>
   <script type="application/ld+json">
   {
@@ -193,7 +229,7 @@
     <p class="eyebrow">AMORTIZATION</p>
     <h2>Mortgage amortization</h2>
     <p class="mc-content">Use the button above to generate the first 12 months plus annual summaries. Extra monthly payments are applied against the loan balance in this educational model and can shorten the estimated payoff period.</p>
-    <div id="amortizationOutput" class="mc-table-wrap"><p style="padding:22px;color:#475569">Run the calculator to generate an amortization table.</p></div>
+    <div id="amortizationOutput" class="mc-table-wrap mc-empty"><p style="padding:22px;color:#475569">Run the calculator to generate an amortization table.</p></div>
   </div>
 </section>
 
@@ -343,6 +379,7 @@ function calculateMortgage(){
  if(extra>0)warnings.push('Extra principal is additional to the scheduled housing payment. The payment breakdown above excludes this optional extra amount.');
  if(warnings.length){warning.textContent=warnings.join(' ');warning.style.display='block';}
  document.getElementById('amortizationOutput').innerHTML='<p style="padding:22px;color:#475569">Click “Show amortization” to generate the schedule.</p>';
+ document.getElementById('amortizationOutput').classList.add('mc-empty');
 }
 function showAmortization(){
  if(!lastScenario)calculateMortgage();
@@ -353,6 +390,7 @@ function showAmortization(){
  s.annualRows.forEach(x=>html+='<tr><td>Year '+x.year+'</td><td>'+money(x.paid)+'</td><td>'+money(x.interest)+'</td><td>'+money(x.principal)+'</td><td>'+money(x.balance)+'</td></tr>');
  html+='</tbody></table>';
  document.getElementById('amortizationOutput').innerHTML=html;
+ document.getElementById('amortizationOutput').classList.remove('mc-empty');
  if(typeof gtag==='function')gtag('event','mortgage_amortization_view',{loan_term_years:s.years,extra_payment:Math.round(s.extra)});
  document.getElementById('amortization').scrollIntoView({behavior:'smooth'});
 }
