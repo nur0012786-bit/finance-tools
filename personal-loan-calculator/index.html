@@ -122,6 +122,43 @@
   <p class="note">Fee assumption: the origination fee is deducted from the loan proceeds at funding and does not increase the amount amortized. Monthly payment and amortization are calculated on the full loan amount. “Total cost incl. fee” is scheduled repayments plus the upfront origination fee. Other lender charges are not included.</p>
 </div>
 
+<section class="calculator-box" aria-labelledby="offer-comparison" style="margin-top:24px">
+  <h2 id="offer-comparison">Compare Two Personal Loan Offers</h2>
+  <p>Compare two offers for the same loan amount and term. Enter each offer's annual interest rate and origination fee. This estimate compares scheduled payments and the fee deducted from proceeds; it does not calculate APR or include other lender charges.</p>
+  <div class="form-grid">
+    <div class="field">
+      <label for="offerARate">Offer A interest rate (%)</label>
+      <input id="offerARate" type="number" min="0" max="100" step="0.01" value="10">
+    </div>
+    <div class="field">
+      <label for="offerAFee">Offer A origination fee (%)</label>
+      <input id="offerAFee" type="number" min="0" max="25" step="0.01" value="5">
+    </div>
+    <div class="field">
+      <label for="offerBRate">Offer B interest rate (%)</label>
+      <input id="offerBRate" type="number" min="0" max="100" step="0.01" value="12">
+    </div>
+    <div class="field">
+      <label for="offerBFee">Offer B origination fee (%)</label>
+      <input id="offerBFee" type="number" min="0" max="25" step="0.01" value="1">
+    </div>
+    <div class="full">
+      <button class="button" type="button" onclick="compareOffers()">Compare offers</button>
+    </div>
+  </div>
+  <div id="offerMessage" class="note" style="display:none" role="alert"></div>
+  <div class="result-grid">
+    <div class="result"><small>Offer A monthly payment</small><strong id="offerAPayment">—</strong></div>
+    <div class="result"><small>Offer A fee / net proceeds</small><strong id="offerAFeeNet">—</strong></div>
+    <div class="result"><small>Offer A total cost incl. fee</small><strong id="offerATotalCost">—</strong></div>
+    <div class="result"><small>Offer B monthly payment</small><strong id="offerBPayment">—</strong></div>
+    <div class="result"><small>Offer B fee / net proceeds</small><strong id="offerBFeeNet">—</strong></div>
+    <div class="result"><small>Offer B total cost incl. fee</small><strong id="offerBTotalCost">—</strong></div>
+  </div>
+  <p id="offerVerdict" class="note" aria-live="polite">Enter the offer terms and select Compare offers. The loan amount and term above are shared by both offers.</p>
+  <p class="note">Comparison method: both offers use the loan amount and term entered in the main calculator. The fee is assumed to be deducted from the amount funded, while monthly payments are calculated on the full principal. “Total cost incl. fee” equals scheduled repayments plus the origination fee. Compare the lenders' disclosed APRs and all contract terms before deciding.</p>
+</section>
+
 <div class="content-section">
 <section aria-labelledby="how-it-works">
 <h2 id="how-it-works">How to Use This Personal Loan Calculator</h2>
@@ -207,7 +244,7 @@
 </div>
 <div class="faq">
 <h3>Is the interest rate the same as APR?</h3>
-<p>No. The interest rate measures the cost of borrowing, while APR can include the interest rate plus certain fees. This calculator uses the annual interest rate as its input and does not calculate APR or add lender fees.</p>
+<p>No. The interest rate measures the cost of borrowing, while APR can include the interest rate plus certain fees. This calculator uses the annual interest rate and can estimate an entered origination fee, but it does not calculate APR or include other lender charges.</p>
 </div>
 <div class="faq">
 <h3>Does a longer personal loan term cost more?</h3>
@@ -273,6 +310,58 @@ function simulate(principal,rate,payment,maxMonths){
   }
   if(b>0.005)return null;
   return {months,interest,total,schedule};
+}
+function compareOffers(){
+  const amountField=document.getElementById('amount').value.trim();
+  const yearsField=document.getElementById('term').value.trim();
+  const amount=Number(amountField), years=Number(yearsField);
+  const rateAField=document.getElementById('offerARate').value.trim();
+  const feeAField=document.getElementById('offerAFee').value.trim();
+  const rateBField=document.getElementById('offerBRate').value.trim();
+  const feeBField=document.getElementById('offerBFee').value.trim();
+  const rateA=Number(rateAField), feeA=Number(feeAField);
+  const rateB=Number(rateBField), feeB=Number(feeBField);
+  const message=document.getElementById('offerMessage');
+  const verdict=document.getElementById('offerVerdict');
+  message.style.display='none';
+  const valid=amountField!==''&&yearsField!==''&&rateAField!==''&&feeAField!==''&&rateBField!==''&&feeBField!==''&&
+    [amount,years,rateA,feeA,rateB,feeB].every(Number.isFinite)&&
+    amount>0&&amount<=1000000000&&Number.isInteger(years)&&years>=1&&years<=100&&
+    rateA>=0&&rateA<=100&&rateB>=0&&rateB<=100&&feeA>=0&&feeA<=25&&feeB>=0&&feeB<=25;
+  if(!valid){
+    ['offerAPayment','offerAFeeNet','offerATotalCost','offerBPayment','offerBFeeNet','offerBTotalCost'].forEach(id=>document.getElementById(id).textContent='—');
+    verdict.textContent='Correct the shared loan amount and term above, and enter rates from 0% to 100% and fees from 0% to 25%.';
+    message.textContent='Please enter valid values for the loan amount, whole-year term, both interest rates and both origination fees.';
+    message.style.display='block';
+    return;
+  }
+  const months=years*12;
+  function offer(rate,feePercent){
+    const payment=fixedPayment(amount,rate,months);
+    const result=simulate(amount,rate,payment,1200);
+    const fee=amount*feePercent/100;
+    return result?{payment,fee,net:amount-fee,totalCost:result.total+fee}:null;
+  }
+  const a=offer(rateA,feeA), b=offer(rateB,feeB);
+  if(!a||!b){
+    message.textContent='The comparison could not be calculated. Check the entered values and try again.';
+    message.style.display='block';
+    return;
+  }
+  document.getElementById('offerAPayment').textContent=money(a.payment);
+  document.getElementById('offerAFeeNet').textContent=money(a.fee)+' fee; '+money(a.net)+' received';
+  document.getElementById('offerATotalCost').textContent=money(a.totalCost);
+  document.getElementById('offerBPayment').textContent=money(b.payment);
+  document.getElementById('offerBFeeNet').textContent=money(b.fee)+' fee; '+money(b.net)+' received';
+  document.getElementById('offerBTotalCost').textContent=money(b.totalCost);
+  const difference=Math.abs(a.totalCost-b.totalCost);
+  if(difference<0.005){
+    verdict.textContent='Based on these inputs, both offers have the same estimated total cost including the origination fee.';
+  }else if(a.totalCost<b.totalCost){
+    verdict.textContent='Offer A has the lower estimated total cost, by '+money(difference)+'.';
+  }else{
+    verdict.textContent='Offer B has the lower estimated total cost, by '+money(difference)+'.';
+  }
 }
 function calculate(){
   const amountRaw=document.getElementById('amount').value.trim();
