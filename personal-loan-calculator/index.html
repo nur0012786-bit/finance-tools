@@ -88,6 +88,10 @@
       <label for="extra">Extra monthly payment ($)</label>
       <input id="extra" type="number" min="0" max="10000000" step="0.01" value="0">
     </div>
+    <div class="field">
+      <label for="originationFee">Origination fee (%)</label>
+      <input id="originationFee" type="number" min="0" max="25" step="0.01" value="0">
+    </div>
     <div class="full">
       <button type="button" class="button" type="button" onclick="calculate()">Calculate loan</button>
     </div>
@@ -100,6 +104,9 @@
     <div class="result"><small>Payment with extra</small><strong id="extraPayment">—</strong></div>
     <div class="result"><small>Interest with extra</small><strong id="extraInterest">—</strong></div>
     <div class="result"><small>Interest saved</small><strong id="savedInterest">—</strong></div>
+    <div class="result"><small>Origination fee</small><strong id="feeAmount">—</strong></div>
+    <div class="result"><small>Amount you receive</small><strong id="netProceeds">—</strong></div>
+    <div class="result"><small>Total cost incl. fee</small><strong id="totalWithFee">—</strong></div>
   </div>
 
   <p id="message" class="note" style="display:none"></p>
@@ -112,7 +119,7 @@
     </table>
   </div>
 
-  <p class="note">Estimate only. This calculator models a standard fixed-rate installment loan and does not include lender-specific fees, taxes, insurance, optional products or other charges.</p>
+  <p class="note">Fee assumption: the origination fee is deducted from the loan proceeds at funding and does not increase the amount amortized. Monthly payment and amortization are calculated on the full loan amount. “Total cost incl. fee” is scheduled repayments plus the upfront origination fee. Other lender charges are not included.</p>
 </div>
 
 <div class="content-section">
@@ -272,35 +279,40 @@ function calculate(){
   const rateRaw=document.getElementById('rate').value.trim();
   const yearsRaw=document.getElementById('term').value.trim();
   const extraRaw=document.getElementById('extra').value.trim();
+  const feeRaw=document.getElementById('originationFee').value.trim();
   const amount=Number(amountRaw);
   const rate=Number(rateRaw);
   const years=Number(yearsRaw);
   const extra=Number(extraRaw);
+  const feePercent=Number(feeRaw);
   const msg=document.getElementById('message');
   msg.style.display='none';
   msg.textContent='';
 
-  const valid=amountRaw!==''&&rateRaw!==''&&yearsRaw!==''&&extraRaw!==''&&
-    [amount,rate,years,extra].every(Number.isFinite)&&
+  const valid=amountRaw!==''&&rateRaw!==''&&yearsRaw!==''&&extraRaw!==''&&feeRaw!==''&&
+    [amount,rate,years,extra,feePercent].every(Number.isFinite)&&
     amount>0&&amount<=1000000000&&
     rate>=0&&rate<=100&&
     Number.isInteger(years)&&years>=1&&years<=100&&
-    extra>=0&&extra<=10000000;
+    extra>=0&&extra<=10000000&&
+    feePercent>=0&&feePercent<=25;
   if(!valid){
-    ['payment','interest','total','extraPayment','extraInterest','savedInterest'].forEach(id=>document.getElementById(id).textContent='—');
+    ['payment','interest','total','extraPayment','extraInterest','savedInterest','feeAmount','netProceeds','totalWithFee'].forEach(id=>document.getElementById(id).textContent='—');
     document.getElementById('scheduleBody').replaceChildren();
-    msg.textContent='Enter a loan amount above $0 and up to $1 billion, an annual rate from 0% to 100%, a whole loan term from 1 to 100 years, and an extra monthly payment from $0 to $10 million.';
+    msg.textContent='Enter a loan amount above $0 and up to $1 billion, an annual rate from 0% to 100%, a whole loan term from 1 to 100 years, an extra monthly payment from $0 to $10 million, and an origination fee from 0% to 25%.';
     msg.style.display='block';
     return;
   }
 
   const months=years*12;
   const payment=fixedPayment(amount,rate,months);
+  const feeAmount=amount*feePercent/100;
+  const netProceeds=amount-feeAmount;
   const regular=simulate(amount,rate,payment,1200);
   const accelerated=simulate(amount,rate,payment+extra,1200);
 
   if(!regular||!accelerated){
-    ['payment','interest','total','extraPayment','extraInterest','savedInterest'].forEach(id=>document.getElementById(id).textContent='—');
+    ['payment','interest','total','extraPayment','extraInterest','savedInterest','feeAmount','netProceeds','totalWithFee'].forEach(id=>document.getElementById(id).textContent='—');
     document.getElementById('scheduleBody').replaceChildren();
     msg.textContent='The loan could not be calculated with these inputs. Please review the values and try again.';
     msg.style.display='block';
@@ -313,6 +325,9 @@ function calculate(){
   document.getElementById('extraPayment').textContent=money(payment+extra);
   document.getElementById('extraInterest').textContent=money(accelerated.interest);
   document.getElementById('savedInterest').textContent=money(Math.max(0,regular.interest-accelerated.interest));
+  document.getElementById('feeAmount').textContent=money(feeAmount);
+  document.getElementById('netProceeds').textContent=money(netProceeds);
+  document.getElementById('totalWithFee').textContent=money(regular.total+feeAmount);
 
   document.getElementById('scheduleBody').innerHTML=accelerated.schedule.map(r =>
     '<tr><td>'+r.month+'</td><td>'+money(r.payment)+'</td><td>'+money(r.interest)+'</td><td>'+money(r.principal)+'</td><td>'+money(r.balance)+'</td></tr>'
